@@ -122,11 +122,9 @@ test('admin console renderer preserves interactive controls and action hooks', a
   const response = await f.request('/assets/app.js');
   assert.equal(response.status, 200);
   const source = await response.text();
-  assert.match(source, /interactiveElements/);
-  assert.match(source, /'button'/);
-  assert.match(source, /'form'/);
-  assert.match(source, /'input'/);
-  assert.match(source, /'data-action'/);
-  assert.match(source, /'data-view'/);
-  assert.doesNotMatch(source, /sanitizer:\s*new Sanitizer\(\)/);
+  assert.match(source, /template\.innerHTML = markup/);
+  assert.match(source, /data-action/);
+  assert.match(source, /data-view/);
+  assert.match(source, /const esc = value/);
+  assert.doesNotMatch(source, /new Sanitizer|\.setHTML\(/);
 });
