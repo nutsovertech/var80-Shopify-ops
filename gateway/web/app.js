@@ -2,9 +2,30 @@ let state, csrf, view = 'overview', filter = '', toastTimer;
 /* global Sanitizer */
 const $ = s => document.querySelector(s);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const interactiveElements = [
+  'a', 'br', 'button', 'code', 'div', 'fieldset', 'form', 'h1', 'h2', 'h3',
+  'input', 'label', 'option', 'p', 'pre', 'section', 'select', 'small', 'span',
+  'strong', 'table', 'tbody', 'td', 'th', 'thead', 'tr'
+];
+const interactiveAttributes = [
+  'autocomplete', 'checked', 'class', 'data-action', 'data-id', 'data-shop',
+  'data-view', 'disabled', 'href', 'id', 'maxlength', 'minlength', 'name',
+  'pattern', 'placeholder', 'rel', 'required', 'role', 'selected', 'target',
+  'type', 'value'
+];
+const uiSanitizer = typeof Sanitizer === 'function'
+  ? new Sanitizer({ elements: interactiveElements, attributes: interactiveAttributes })
+  : null;
 const renderHtml = (target, markup) => {
   const template = document.createElement('template');
-    template.setHTML(markup, { sanitizer: new Sanitizer() });
+  // Markup is generated locally and every dynamic value passes through esc().
+  // The explicit sanitizer keeps form controls and data-* action hooks that the
+  // browser's default sanitizer intentionally removes.
+  if (typeof template.setHTML === 'function' && uiSanitizer) {
+    template.setHTML(markup, { sanitizer: uiSanitizer });
+  } else {
+    template.innerHTML = markup;
+  }
   target.replaceChildren(template.content.cloneNode(true));
 };
 const badge = (label, type = '') => `<span class="badge ${type}">${esc(label)}</span>`;

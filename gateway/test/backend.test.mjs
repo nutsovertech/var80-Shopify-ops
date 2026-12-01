@@ -116,3 +116,17 @@ test('remote MCP authenticates clients and enforces store permissions on tool ca
   opts.body = JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'shop_info', arguments: { shop } } });
   assert.match((await (await f.request('/mcp', opts)).json()).result.content[0].text, /Test Store/);
 });
+
+test('admin console renderer preserves interactive controls and action hooks', async t => {
+  const f = await serverFixture(t);
+  const response = await f.request('/assets/app.js');
+  assert.equal(response.status, 200);
+  const source = await response.text();
+  assert.match(source, /interactiveElements/);
+  assert.match(source, /'button'/);
+  assert.match(source, /'form'/);
+  assert.match(source, /'input'/);
+  assert.match(source, /'data-action'/);
+  assert.match(source, /'data-view'/);
+  assert.doesNotMatch(source, /sanitizer:\s*new Sanitizer\(\)/);
+});
