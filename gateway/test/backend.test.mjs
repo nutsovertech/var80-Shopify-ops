@@ -10,7 +10,7 @@ import { app } from '../src/server.mjs';
 const shop = 'test-store.myshopify.com', token = 'agent-test-token-with-sufficient-entropy';
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'var80-test-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const cfg = config({ APP_URL: 'http://127.0.0.1:3000', SHOPIFY_CLIENT_ID: 'test-client', SHOPIFY_CLIENT_SECRET: 'test-secret', TOKEN_ENCRYPTION_KEY: 'ab'.repeat(32), OPERATOR_TOKEN: 'operator-test-token-with-sufficient-entropy', DATA_DIR: dir, ALLOWED_SHOPS: shop, AGENTS_JSON: JSON.stringify([{ id: 'test', token_sha256: hash(token), shops: [shop], tools: ['shop_info', 'products_list', 'orders_list', 'inventory_list', 'product_update'] }]) });
+  const cfg = config({ APP_URL: 'http://127.0.0.1:3000', SHOPIFY_CLIENT_ID: 'test-client', SHOPIFY_CLIENT_SECRET: 'test-secret', TOKEN_ENCRYPTION_KEY: 'ab'.repeat(32), OPERATOR_TOKEN: 'operator-test-token-with-sufficient-entropy', INTERNAL_API_TOKEN: 'internal-test-token-with-sufficient-entropy', DATA_DIR: dir, ALLOWED_SHOPS: shop, AGENTS_JSON: JSON.stringify([{ id: 'test', token_sha256: hash(token), shops: [shop], tools: ['shop_info', 'products_list', 'orders_list', 'inventory_list', 'product_update'] }]) });
   return { cfg, vault: new Vault(dir, cfg.encryptionKey) };
 }
 async function serverFixture(t) {
@@ -115,4 +115,16 @@ test('remote MCP authenticates clients and enforces store permissions on tool ca
   assert.equal(f.calls.length, 0);
   opts.body = JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'shop_info', arguments: { shop } } });
   assert.match((await (await f.request('/mcp', opts)).json()).result.content[0].text, /Test Store/);
+});
+
+test('admin console renderer preserves interactive controls and action hooks', async t => {
+  const f = await serverFixture(t);
+  const response = await f.request('/assets/app.js');
+  assert.equal(response.status, 200);
+  const source = await response.text();
+  assert.match(source, /template\.innerHTML = markup/);
+  assert.match(source, /data-action/);
+  assert.match(source, /data-view/);
+  assert.match(source, /const esc = value/);
+  assert.doesNotMatch(source, /new Sanitizer|\.setHTML\(/);
 });
